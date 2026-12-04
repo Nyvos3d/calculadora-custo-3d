@@ -2,33 +2,44 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Calculadora de custo e orçamento de impressão 3D da Nyvos.">
+<meta name="theme-color" content="#16181B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <title>Nyvos Custo 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Crect width='1000' height='1000' rx='180' fill='%231B1D21'/%3E%3Cpath transform='translate(290 290) scale(4.375)' fill='%23F26522' d='M0 0H30V32H48V64H66V0H96V96H36V64H24V32H12V96H0Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Paleta Nyvos: grafite + laranja da marca. Tema único, escuro, por escolha. */
-  --bg: #16181B;
+  --bg: #141619;
   --panel: #1B1D21;
   --panel-2: #23262B;
-  --line: #31353C;
+  --line: #30343B;
   --text: #F3F1ED;
   --muted: #959BA4;
+  --faint: #6B717A;
   --accent: #F26522;
-  --accent-ink: #1B1D21;
+  --accent-ink: #16181B;
   --accent-soft: rgba(242, 101, 34, 0.12);
+  --warn: #F2B544;
   --paper: #F7F5F1;
   --paper-ink: #1B1D21;
-  --display: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  /* Layout: cálculo (entradas | resultado) em cima; orçamento do cliente (dados | prévia) embaixo */
+  --display: 'Archivo', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --r: 12px;
+  --tap: 48px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* Layout: cálculo (dados | resultado) e orçamento (dados | prévia); no celular empilha, com barra de preço fixa embaixo */
   color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { background: var(--bg); }
 body {
   font-family: var(--display);
@@ -37,148 +48,215 @@ body {
   line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
+button, input, textarea { font: inherit; color: inherit; }
 
-.wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 24px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top, 0px)) 20px 48px; display: flex; flex-direction: column; gap: 20px; }
 
 /* Cabeçalho */
-.brand { display: flex; align-items: center; gap: 14px; }
-.brand-mark { width: 44px; height: 44px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; flex-shrink: 0; }
-.brand-mark svg { width: 24px; height: 24px; }
-.brand-name { font-size: 13px; font-weight: 800; letter-spacing: 0.22em; color: var(--accent); }
-.brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 4px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark { width: 42px; height: 42px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; flex-shrink: 0; }
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-name { font-size: 12px; font-weight: 800; letter-spacing: 0.24em; color: var(--accent); line-height: 1.2; }
+.brand-title { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
+.top-num { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-.step { display: flex; align-items: baseline; gap: 10px; }
-.step-n { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 1px 7px; }
-.step h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.005em; }
+/* Seções */
+.step { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.step-n { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 6px; width: 22px; height: 22px; display: grid; place-items: center; flex-shrink: 0; }
+.step h2 { font-size: 16px; font-weight: 700; }
 .step p { font-size: 13px; color: var(--muted); }
+.step p::before { content: '·'; margin-right: 8px; color: var(--faint); }
 
-/* Grades */
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
-@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
-.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.field label { font-size: 13px; font-weight: 600; color: var(--text); }
-.field .aside { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+/* Campos */
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.field label { font-size: 13px; font-weight: 600; }
+.aside { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
 .input {
   display: flex; align-items: center;
+  min-height: var(--tap);
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r);
   transition: border-color .15s, box-shadow .15s;
+  cursor: text;
 }
 .input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input input, .input textarea {
   flex: 1; min-width: 0; width: 100%;
   background: transparent; border: 0; outline: 0;
-  color: var(--text);
   font-family: var(--mono); font-size: 18px; font-weight: 500;
-  padding: 12px 14px;
+  padding: 11px 14px;
   font-variant-numeric: tabular-nums;
 }
-.input.text input, .input.text textarea { font-family: var(--display); font-size: 15px; font-weight: 500; padding: 10px 12px; }
-.input textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
-.input input::placeholder, .input textarea::placeholder { color: #6B717A; font-weight: 400; }
-.input .pre, .input .suf { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
-.input .pre { padding-left: 14px; }
-.input .pre + input { padding-left: 8px; }
-.input .suf { padding-right: 14px; }
+/* 16px mínimo: abaixo disso o iPhone dá zoom ao focar o campo */
+.input.text input, .input.text textarea { font-family: var(--display); font-size: 16px; font-weight: 500; padding: 11px 12px; }
+.input textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
+.input input::placeholder, .input textarea::placeholder { color: var(--faint); font-weight: 400; }
+.pre, .suf { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; user-select: none; }
+.pre { padding-left: 14px; }
+.pre + input { padding-left: 8px; }
+.suf { padding-right: 14px; }
 .input.text .pre { padding-left: 12px; }
 .input.text .suf { padding-right: 12px; }
 
 .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 480px) { .row3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* Chips */
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .chip {
+  min-height: 40px;
   font-family: var(--mono); font-size: 13px; font-weight: 500;
   color: var(--muted);
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 12px;
+  border-radius: 10px;
   cursor: pointer;
   transition: color .15s, border-color .15s, background .15s;
 }
 .chip:hover { color: var(--text); border-color: var(--muted); }
 .chip[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
-.chip:focus-visible, .btn:focus-visible, .toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip:focus-visible, .btn:focus-visible, .toggle input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .note b { color: var(--text); font-weight: 600; }
 
 /* Resultado */
 .result { gap: 0; padding: 0; overflow: hidden; }
-.hero { padding: 24px 22px 20px; background: linear-gradient(180deg, var(--accent-soft), transparent); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
-.hero-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.hero-price { font-family: var(--mono); font-size: clamp(38px, 7vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.hero-sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
-.pill { font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.hero { padding: 22px 22px 18px; background: linear-gradient(180deg, var(--accent-soft), transparent 85%); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.hero-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.hero-price { font-family: var(--mono); font-size: clamp(36px, 9vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hero-msg { font-size: 13px; color: var(--warn); min-height: 0; }
+.hero-msg:empty { display: none; }
+.hero-sub { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pill { font-family: var(--mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 .pill b { color: var(--accent); font-weight: 600; }
+.pill.warn b { color: var(--warn); }
 
-.lines { padding: 8px 22px; }
+.lines { padding: 6px 22px; }
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
 .line:last-child { border-bottom: 0; }
-.line .k { font-size: 14px; color: var(--text); }
-.line .k small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 1px; }
+.line .k { font-size: 14px; min-width: 0; }
+.line .k small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
 .line .v { font-family: var(--mono); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line.total .k { font-weight: 700; }
 .line.total .v { font-weight: 600; }
 .line.profit .v { color: var(--accent); }
 
-.batch { margin: 0 22px; padding: 12px 14px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); display: none; justify-content: space-between; gap: 12px; font-size: 13px; }
+.batch { margin: 0 22px; padding: 12px 14px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); display: none; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
 .batch.on { display: flex; }
 .batch .v { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 22px 22px; }
+.actions.flush { padding: 0; }
 .btn {
   flex: 1 1 140px;
-  font-family: var(--display); font-size: 14px; font-weight: 600;
-  border-radius: 10px; padding: 12px 16px;
+  min-height: var(--tap);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--display); font-size: 14.5px; font-weight: 600;
+  border-radius: var(--r); padding: 10px 16px;
   cursor: pointer;
   border: 1px solid var(--line);
   background: var(--panel-2); color: var(--text);
-  transition: background .15s, border-color .15s, color .15s;
+  text-decoration: none;
+  transition: background .15s, border-color .15s, filter .15s;
 }
 .btn:hover { border-color: var(--muted); }
+.btn:active { filter: brightness(.92); }
+.btn svg { width: 18px; height: 18px; flex-shrink: 0; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.06); }
+.btn.wa { background: #1F8F4E; border-color: #1F8F4E; color: #fff; }
+.btn.wa:hover { filter: brightness(1.08); }
+.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
-/* Toggle */
-.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text); }
-.toggle input { position: absolute; opacity: 0; pointer-events: none; }
-.toggle span.sw { width: 34px; height: 20px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); position: relative; flex-shrink: 0; transition: background .15s; }
-.toggle span.sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
-.toggle input:checked + span.sw { background: var(--accent); border-color: var(--accent); }
-.toggle input:checked + span.sw::after { transform: translateX(14px); background: var(--accent-ink); }
+/* Interruptor */
+.toggle { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; font-size: 14px; position: relative; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sw { width: 40px; height: 24px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); position: relative; flex-shrink: 0; transition: background .15s, border-color .15s; }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.toggle input:checked + .sw { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + .sw::after { transform: translateX(16px); background: var(--accent-ink); }
 
-/* Prévia do orçamento */
-.preview-wrap { gap: 14px; }
+/* Prévia */
+.preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.preview-head .label { font-size: 13px; font-weight: 600; }
 .paper {
   background: var(--paper);
   color: var(--paper-ink);
-  border-radius: 12px;
-  padding: 20px 20px 18px;
-  font-family: var(--display);
-  font-size: 14px;
+  border-radius: var(--r);
+  border-top: 4px solid var(--accent);
+  padding: 18px 18px 16px;
+  font-size: 14.5px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 12px 32px -12px rgba(0,0,0,.6);
-  border-top: 4px solid var(--accent);
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 14px 34px -16px rgba(0,0,0,.7);
 }
 .paper strong { font-weight: 700; }
-.preview-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.preview-head .label { font-size: 13px; font-weight: 600; }
 
-.foot { font-size: 12px; color: var(--muted); }
+.foot { font-size: 12px; color: var(--faint); line-height: 1.5; }
+
+/* Barra fixa de preço (celular) */
+.dock {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 10px 16px calc(10px + var(--safe-b));
+  background: rgba(20, 22, 25, .94);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  align-items: center; gap: 12px;
+}
+.dock-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.dock-price { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.dock-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock .btn { flex: 0 0 auto; padding: 10px 18px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); z-index: 20;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  background: var(--text); color: var(--accent-ink);
+  font-size: 14px; font-weight: 600;
+  padding: 10px 16px; border-radius: 999px;
+  transition: opacity .2s, transform .2s;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.6);
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Tablet e celular */
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .dock { display: flex; }
+  .wrap { padding-bottom: calc(96px + var(--safe-b)); }
+  .toast { bottom: calc(84px + var(--safe-b)); }
+}
+@media (max-width: 520px) {
+  .wrap { padding-left: 16px; padding-right: 16px; gap: 16px; }
+  .card { padding: 18px 16px; border-radius: 14px; }
+  .hero, .lines, .actions { padding-left: 16px; padding-right: 16px; }
+  .batch { margin: 0 16px; }
+  .top-num { display: none; }
+  .brand-title { font-size: 17px; }
+  .row3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .row3 .span-sm { grid-column: 1 / -1; }
+  .step p { display: none; }
+}
+@media (max-width: 360px) {
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+  .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -186,14 +264,17 @@ body {
 <body>
 <div class="wrap">
 
-  <header class="brand">
-    <div class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 96 96"><path fill="#F26522" d="M0 0H30V32H48V64H66V0H96V96H36V64H24V32H12V96H0Z"/></svg>
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 96 96"><path fill="#F26522" d="M0 0H30V32H48V64H66V0H96V96H36V64H24V32H12V96H0Z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">NYVOS</div>
+        <h1 class="brand-title">Custo e orçamento 3D</h1>
+      </div>
     </div>
-    <div>
-      <div class="brand-name">NYVOS</div>
-      <h1 class="brand-title">Calculadora de custo 3D</h1>
-    </div>
+    <span class="top-num" id="top_num">Orçamento Nº —</span>
   </header>
 
   <div class="step"><span class="step-n">1</span><h2>Custo e preço</h2><p>uso interno</p></div>
@@ -207,7 +288,7 @@ body {
           <span class="aside">do fatiador, com suportes</span>
         </div>
         <div class="input">
-          <input id="peso" inputmode="decimal" autocomplete="off" value="50">
+          <input id="peso" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="50">
           <span class="suf">g</span>
         </div>
       </div>
@@ -217,13 +298,13 @@ body {
           <label for="rolo_preco">Preço do rolo</label>
           <div class="input">
             <span class="pre">R$</span>
-            <input id="rolo_preco" inputmode="decimal" autocomplete="off" value="120">
+            <input id="rolo_preco" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="120,00" data-money>
           </div>
         </div>
         <div class="field">
           <label for="rolo_peso">Peso do rolo</label>
           <div class="input">
-            <input id="rolo_peso" inputmode="decimal" autocomplete="off" value="1000">
+            <input id="rolo_peso" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="1000">
             <span class="suf">g</span>
           </div>
         </div>
@@ -235,7 +316,7 @@ body {
           <span class="aside" id="custo_g">R$ 0,120 / g</span>
         </div>
         <div class="input">
-          <input id="qtd" inputmode="numeric" autocomplete="off" value="1">
+          <input id="qtd" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="1">
           <span class="suf">un</span>
         </div>
       </div>
@@ -253,7 +334,7 @@ body {
           <button type="button" class="chip" data-m="300">300%</button>
         </div>
         <div class="input">
-          <input id="markup" inputmode="decimal" autocomplete="off" value="100">
+          <input id="markup" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="100">
           <span class="suf">%</span>
         </div>
       </div>
@@ -261,13 +342,14 @@ body {
       <p class="note">Energia, desgaste da máquina, falhas e embalagem entram como <b>+10% sobre o filamento</b>.</p>
     </section>
 
-    <section class="card result" aria-label="Resultado" aria-live="polite">
-      <div class="hero">
+    <section class="card result" aria-label="Resultado">
+      <div class="hero" aria-live="polite">
         <span class="hero-label">Preço sugerido por peça</span>
         <span class="hero-price" id="preco">R$ 0,00</span>
+        <span class="hero-msg" id="hero_msg"></span>
         <div class="hero-sub">
           <span class="pill">Vitrine <b id="vitrine">R$ 0,00</b></span>
-          <span class="pill">Lucro <b id="lucro_pill">R$ 0,00</b></span>
+          <span class="pill" id="lucro_pill_wrap">Lucro <b id="lucro_pill">R$ 0,00</b></span>
         </div>
       </div>
 
@@ -291,7 +373,7 @@ body {
       </div>
 
       <div class="batch" id="batch">
-        <span id="batch_k">Lote de 1 peça</span>
+        <span id="batch_k">Lote</span>
         <span class="v" id="batch_v">R$ 0,00</span>
       </div>
 
@@ -303,7 +385,7 @@ body {
 
   </main>
 
-  <div class="step"><span class="step-n">2</span><h2>Orçamento para o cliente</h2><p>sem custos nem lucro, pronto para enviar</p></div>
+  <div class="step"><span class="step-n">2</span><h2>Orçamento para o cliente</h2><p>sem custos nem lucro</p></div>
 
   <section class="grid">
 
@@ -311,75 +393,82 @@ body {
       <div class="row2">
         <div class="field">
           <label for="cliente">Cliente</label>
-          <div class="input text"><input id="cliente" autocomplete="off" placeholder="Nome do cliente"></div>
+          <div class="input text"><input id="cliente" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Nome do cliente"></div>
         </div>
         <div class="field">
           <label for="peca">Peça</label>
-          <div class="input text"><input id="peca" autocomplete="off" placeholder="Ex.: Suporte de headset"></div>
+          <div class="input text"><input id="peca" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Ex.: Suporte de headset"></div>
         </div>
       </div>
 
       <div class="row2">
         <div class="field">
           <label for="material">Material</label>
-          <div class="input text"><input id="material" list="materiais" autocomplete="off" value="PLA"></div>
+          <div class="input text"><input id="material" list="materiais" autocomplete="off" enterkeyhint="next" value="PLA"></div>
           <datalist id="materiais"><option value="PLA"><option value="PLA Silk"><option value="PETG"><option value="ABS"><option value="ASA"><option value="TPU"></datalist>
         </div>
         <div class="field">
           <label for="cor">Cor</label>
-          <div class="input text"><input id="cor" autocomplete="off" placeholder="Ex.: Preto fosco"></div>
+          <div class="input text"><input id="cor" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" placeholder="Ex.: Preto fosco"></div>
         </div>
       </div>
 
       <div class="row3">
         <div class="field">
           <label for="prazo">Prazo (úteis)</label>
-          <div class="input text"><input id="prazo" inputmode="numeric" autocomplete="off" value="5"><span class="suf">dias</span></div>
+          <div class="input text"><input id="prazo" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="5"><span class="suf">dias</span></div>
         </div>
         <div class="field">
           <label for="validade">Validade</label>
-          <div class="input text"><input id="validade" inputmode="numeric" autocomplete="off" value="7"><span class="suf">dias</span></div>
+          <div class="input text"><input id="validade" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="7"><span class="suf">dias</span></div>
         </div>
-        <div class="field">
+        <div class="field span-sm">
           <label for="frete">Frete</label>
-          <div class="input text"><span class="pre">R$</span><input id="frete" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <div class="input text"><span class="pre">R$</span><input id="frete" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0,00" data-money></div>
         </div>
       </div>
 
       <div class="row2">
         <div class="field">
           <label for="pagamento">Pagamento</label>
-          <div class="input text"><input id="pagamento" list="pagamentos" autocomplete="off" value="Pix ou cartão"></div>
+          <div class="input text"><input id="pagamento" list="pagamentos" autocomplete="off" enterkeyhint="next" value="Pix ou cartão"></div>
           <datalist id="pagamentos"><option value="Pix"><option value="Pix ou cartão"><option value="50% no pedido, 50% na entrega"><option value="Cartão em até 3x"></datalist>
         </div>
         <div class="field">
           <label for="entrega">Entrega</label>
-          <div class="input text"><input id="entrega" list="entregas" autocomplete="off" placeholder="Ex.: Retirada ou Correios"></div>
+          <div class="input text"><input id="entrega" list="entregas" autocomplete="off" enterkeyhint="next" placeholder="Retirada, Correios…"></div>
           <datalist id="entregas"><option value="Retirada no local"><option value="Correios"><option value="Motoboy"><option value="A combinar"></datalist>
         </div>
       </div>
 
       <div class="field">
         <label for="obs">Observações</label>
-        <div class="input text"><textarea id="obs" rows="2" placeholder="Ex.: Acabamento lixado. Arquivo 3D enviado pelo cliente."></textarea></div>
+        <div class="input text"><textarea id="obs" rows="2" autocapitalize="sentences" placeholder="Ex.: Acabamento lixado. Arquivo 3D enviado pelo cliente."></textarea></div>
       </div>
 
       <div class="field">
         <label for="contato">Seu contato no rodapé</label>
-        <div class="input text"><input id="contato" autocomplete="off" placeholder="Ex.: @nyvos3d · (11) 90000-0000"></div>
+        <div class="input text"><input id="contato" autocomplete="off" enterkeyhint="done" placeholder="Ex.: @nyvos3d · (11) 90000-0000"></div>
       </div>
 
-      <label class="toggle"><input type="checkbox" id="arred" checked><span class="sw"></span>Usar preço de vitrine (termina em ,90)</label>
+      <label class="toggle"><input type="checkbox" id="arred" checked><span class="sw" aria-hidden="true"></span>Usar preço de vitrine (termina em ,90)</label>
     </div>
 
-    <div class="card preview-wrap" aria-label="Prévia do orçamento">
+    <div class="card" aria-label="Prévia do orçamento">
       <div class="preview-head">
         <span class="label">Prévia da mensagem</span>
-        <span class="field"><span class="aside" id="orc_num">Nº —</span></span>
+        <span class="aside" id="orc_num">Nº —</span>
       </div>
-      <div class="paper" id="paper" aria-live="polite"></div>
-      <div class="actions" style="padding:0">
-        <button type="button" class="btn primary" id="btn_copy">Copiar orçamento</button>
+      <div class="paper" id="paper"></div>
+      <div class="actions flush">
+        <button type="button" class="btn primary" id="btn_copy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar orçamento
+        </button>
+        <a class="btn wa" id="btn_wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></svg>
+          Enviar no WhatsApp
+        </a>
         <button type="button" class="btn" id="btn_novo">Novo orçamento</button>
       </div>
       <p class="note">Os asteriscos viram <b>negrito</b> no WhatsApp. Campos vazios ficam de fora da mensagem.</p>
@@ -387,8 +476,18 @@ body {
 
   </section>
 
-  <p class="foot">Valores calculados em centavos inteiros: as parcelas sempre somam o total exato. O preço de vitrine arredonda para cima até o próximo ,90.</p>
+  <p class="foot">Cálculo em centavos inteiros: as parcelas sempre somam o total exato. O preço de vitrine arredonda para cima até o próximo ,90. Os dados ficam salvos só neste aparelho.</p>
 </div>
+
+<div class="dock" aria-label="Resumo do preço">
+  <div class="dock-info">
+    <span class="dock-price" id="dock_price">R$ 0,00</span>
+    <span class="dock-sub" id="dock_sub">por peça</span>
+  </div>
+  <button type="button" class="btn primary" id="dock_copy">Copiar orçamento</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const OUTROS = 0.10;
@@ -397,7 +496,7 @@ const CALC_IDS = ['peso', 'rolo_preco', 'rolo_peso', 'qtd', 'markup'];
 const ORC_IDS = ['cliente', 'peca', 'material', 'cor', 'prazo', 'validade', 'frete', 'pagamento', 'entrega', 'obs', 'contato'];
 const CLIENTE_IDS = ['cliente', 'peca', 'cor', 'frete', 'obs'];
 const DEFAULTS = {
-  peso: '50', rolo_preco: '120', rolo_peso: '1000', qtd: '1', markup: '100',
+  peso: '50', rolo_preco: '120,00', rolo_peso: '1000', qtd: '1', markup: '100',
   cliente: '', peca: '', material: 'PLA', cor: '', prazo: '5', validade: '7',
   frete: '', pagamento: 'Pix ou cartão', entrega: '', obs: '', contato: ''
 };
@@ -405,16 +504,19 @@ const $ = id => document.getElementById(id);
 
 const brl = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = (v, d = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d });
-const txt = id => $(id).value.trim();
+const txt = id => $(id).value.trim().replace(/\s+/g, ' ');
 
-function parse(id) {
-  const raw = $(id).value.trim().replace(/\s/g, '');
-  const norm = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
-  const n = parseFloat(norm);
+// Aceita "1.000", "1.000,50", "89,90" e "89.90"
+function parseNum(s) {
+  let r = String(s).trim().replace(/\s|R\$|%/g, '');
+  if (!r) return 0;
+  if (r.includes(',')) r = r.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(r)) r = r.replace(/\./g, '');
+  const n = parseFloat(r);
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
+const parse = id => parseNum($(id).value);
 
-// Preço de vitrine: próximo valor terminado em ,90 que não fique abaixo do sugerido
 function vitrine(c) {
   if (c <= 0) return 0;
   let v = Math.floor(c / 100) * 100 + 90;
@@ -428,9 +530,10 @@ function novoNumero() {
   const p = n => String(n).padStart(2, '0');
   return `${p(d.getDate())}${p(d.getMonth() + 1)}${String(d.getFullYear()).slice(2)}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
-let orcNum = novoNumero();
 
+let orcNum = novoNumero();
 let q = {};
+let raf = 0;
 
 function calc() {
   const peso = parse('peso');
@@ -448,35 +551,61 @@ function calc() {
   const vitC = vitrine(precoC);
   const margem = precoC > 0 ? (lucroC / precoC) * 100 : 0;
 
-  $('fil').textContent = brl(filC);
-  $('outros').textContent = brl(outrosC);
-  $('custo').textContent = brl(custoC);
-  $('lucro').textContent = brl(lucroC);
-  $('lucro_pill').textContent = brl(lucroC);
-  $('preco').textContent = brl(precoC);
-  $('vitrine').textContent = brl(vitC);
-
-  $('fil_det').textContent = `${num(peso, 1)} g × ${brl(Math.round(porGrama * 100000))}/kg`;
-  $('lucro_det').textContent = `${num(markup * 100, 1)}% sobre o custo`;
-  $('custo_g').textContent = `${porGrama.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 3, maximumFractionDigits: 3 })} / g`;
-  $('margem_real').textContent = `margem na venda ${num(margem, 1)}%`;
-
   const unitC = $('arred').checked ? vitC : precoC;
   const freteC = Math.round(parse('frete') * 100);
   const subtotalC = unitC * qtd;
   const totalC = subtotalC + freteC;
 
+  q = { peso, porGrama, qtd, markup, margem, filC, outrosC, custoC, lucroC, precoC, vitC, unitC, freteC, subtotalC, totalC, ok: filC > 0 };
+
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(render);
+  save();
+}
+
+function render() {
+  $('fil').textContent = brl(q.filC);
+  $('outros').textContent = brl(q.outrosC);
+  $('custo').textContent = brl(q.custoC);
+  $('lucro').textContent = brl(q.lucroC);
+  $('lucro_pill').textContent = brl(q.lucroC);
+  $('preco').textContent = brl(q.precoC);
+  $('vitrine').textContent = brl(q.vitC);
+
+  $('fil_det').textContent = `${num(q.peso, 1)} g × ${brl(Math.round(q.porGrama * 100000))}/kg`;
+  $('lucro_det').textContent = `${num(q.markup * 100, 1)}% sobre o custo`;
+  $('custo_g').textContent = `${q.porGrama.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 3, maximumFractionDigits: 3 })} / g`;
+  $('margem_real').textContent = `margem na venda ${num(q.margem, 1)}%`;
+
+  let msg = '';
+  if (!parse('peso')) msg = 'Informe o peso da peça.';
+  else if (!parse('rolo_preco') || !parse('rolo_peso')) msg = 'Informe o preço e o peso do rolo.';
+  else if (q.lucroC === 0) msg = 'Sem lucro: o preço cobre só o custo.';
+  $('hero_msg').textContent = msg;
+  $('lucro_pill_wrap').classList.toggle('warn', q.ok && q.lucroC === 0);
+
   const batch = $('batch');
-  batch.classList.toggle('on', qtd > 1);
-  $('batch_k').textContent = `Lote de ${qtd} peças · custo ${brl(custoC * qtd)}`;
-  $('batch_v').textContent = brl(subtotalC);
+  batch.classList.toggle('on', q.qtd > 1);
+  $('batch_k').textContent = `${q.qtd} peças · custo ${brl(q.custoC * q.qtd)}`;
+  $('batch_v').textContent = brl(q.subtotalC);
 
   document.querySelectorAll('.chip').forEach(ch =>
-    ch.setAttribute('aria-pressed', String(Number(ch.dataset.m) === markup * 100)));
+    ch.setAttribute('aria-pressed', String(Number(ch.dataset.m) === Math.round(q.markup * 1000) / 10)));
 
-  q = { peso, porGrama, qtd, markup, filC, outrosC, custoC, lucroC, precoC, vitC, unitC, freteC, subtotalC, totalC };
-  renderOrcamento();
-  save();
+  $('dock_price').textContent = brl(q.unitC);
+  $('dock_sub').textContent = q.qtd > 1 || q.freteC > 0
+    ? `por peça · total ${brl(q.totalC)}`
+    : `por peça · custo ${brl(q.custoC)}`;
+
+  const texto = montarOrcamento();
+  $('paper').innerHTML = esc(texto).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+  $('orc_num').textContent = `Nº ${orcNum}`;
+  $('top_num').textContent = `Orçamento Nº ${orcNum}`;
+
+  const wa = $('btn_wa');
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  wa.setAttribute('aria-disabled', String(!q.ok));
+  ['btn_copy', 'dock_copy'].forEach(id => { $(id).disabled = !q.ok; $(id).style.opacity = q.ok ? '' : '.45'; });
 }
 
 function montarOrcamento() {
@@ -507,21 +636,15 @@ function montarOrcamento() {
     ate.setDate(ate.getDate() + val);
     L.push(`Orçamento válido até ${dataBR(ate)}`);
   }
-  if (txt('obs')) { L.push(''); L.push(`Obs.: ${txt('obs')}`); }
+  const obs = $('obs').value.trim();
+  if (obs) { L.push(''); L.push(`Obs.: ${obs}`); }
   L.push('');
   L.push('Obrigado pela preferência!');
   L.push(txt('contato') ? `Nyvos · ${txt('contato')}` : 'Nyvos');
   return L.join('\n');
 }
 
-function esc(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function renderOrcamento() {
-  $('paper').innerHTML = esc(montarOrcamento()).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
-  $('orc_num').textContent = `Nº ${orcNum}`;
-}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function save() {
   try {
@@ -538,8 +661,47 @@ function load() {
   } catch (e) {}
 }
 
+let toastT = 0;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+async function copiar(texto, ok) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast(ok);
+  } catch (e) {
+    toast('Não foi possível copiar. Selecione o texto da prévia.');
+  }
+}
+
+/* Eventos */
 [...CALC_IDS, ...ORC_IDS].forEach(i => $(i).addEventListener('input', calc));
 $('arred').addEventListener('change', calc);
+
+document.querySelectorAll('.input input').forEach(el => {
+  el.addEventListener('focus', () => { if (el.inputMode === 'decimal' || el.inputMode === 'numeric') setTimeout(() => el.select(), 0); });
+});
+document.querySelectorAll('.input').forEach(box => box.addEventListener('click', e => {
+  if (e.target === box || e.target.classList.contains('pre') || e.target.classList.contains('suf')) box.querySelector('input, textarea').focus();
+}));
+// Formata valores em reais ao sair do campo: 89,9 → 89,90
+document.querySelectorAll('[data-money]').forEach(el => el.addEventListener('blur', () => {
+  const n = parseNum(el.value);
+  if (n) el.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}));
+// Enter avança para o próximo campo
+document.querySelectorAll('.input input').forEach((el, i, all) => el.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const next = all[i + 1];
+  if (next && el.enterKeyHint !== 'done') next.focus(); else el.blur();
+}));
+
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => { $('markup').value = ch.dataset.m; calc(); }));
 
 $('btn_reset').addEventListener('click', () => {
@@ -547,6 +709,7 @@ $('btn_reset').addEventListener('click', () => {
   $('arred').checked = true;
   orcNum = novoNumero();
   calc();
+  toast('Valores restaurados');
 });
 
 $('btn_novo').addEventListener('click', () => {
@@ -554,22 +717,14 @@ $('btn_novo').addEventListener('click', () => {
   $('qtd').value = '1';
   orcNum = novoNumero();
   calc();
-  $('cliente').focus();
+  toast('Novo orçamento');
+  $('cliente').focus({ preventScroll: false });
 });
 
-async function copiar(btn, texto, rotulo) {
-  try {
-    await navigator.clipboard.writeText(texto);
-    btn.textContent = 'Copiado';
-  } catch (e) {
-    btn.textContent = 'Não foi possível copiar';
-  }
-  setTimeout(() => { btn.textContent = rotulo; }, 1800);
-}
+$('btn_copy').addEventListener('click', () => copiar(montarOrcamento(), 'Orçamento copiado'));
+$('dock_copy').addEventListener('click', () => copiar(montarOrcamento(), 'Orçamento copiado'));
 
-$('btn_copy').addEventListener('click', e => copiar(e.currentTarget, montarOrcamento(), 'Copiar orçamento'));
-
-$('btn_copy_int').addEventListener('click', e => {
+$('btn_copy_int').addEventListener('click', () => {
   const lines = [
     'NYVOS · Custos internos',
     `Peça: ${num(q.peso, 1)} g`,
@@ -580,8 +735,8 @@ $('btn_copy_int').addEventListener('click', e => {
     `Preço sugerido: ${brl(q.precoC)}`,
     `Preço de vitrine: ${brl(q.vitC)}`,
   ];
-  if (q.qtd > 1) lines.push(`Lote de ${q.qtd} peças: custo ${brl(q.custoC * q.qtd)} · venda ${brl(q.subtotalC)}`);
-  copiar(e.currentTarget, lines.join('\n'), 'Copiar custos');
+  if (q.qtd > 1) lines.push(`${q.qtd} peças: custo ${brl(q.custoC * q.qtd)} · venda ${brl(q.subtotalC)}`);
+  copiar(lines.join('\n'), 'Custos copiados');
 });
 
 load();
